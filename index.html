@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Promptly — AI Blog Engine · Built by CodeVerse</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ─────────────────────────────────────────────
+   DESIGN TOKENS
+───────────────────────────────────────────── */
+:root {
+  --bg:       #0a0c10;
+  --surface:  #111418;
+  --card:     #161b22;
+  --border:   #21262d;
+  --border2:  #30363d;
+  --text:     #e6edf3;
+  --muted:    #7d8590;
+  --accent:   #f78166;
+  --accent2:  #79c0ff;
+  --accent3:  #56d364;
+  --accent4:  #d2a8ff;
+  --gold:     #e3b341;
+  --red:      #f85149;
+  --glow:     rgba(247,129,102,0.15);
+  --font-head:'Syne', sans-serif;
+  --font-body:'DM Sans', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+  --sidebar: 240px;
+  --r: 10px;
+}
+
+/* ─────────────────────────────────────────────
+   RESET & BASE
+───────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font-body);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+  font-size:14px;
+  line-height:1.6;
+}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer;font-family:var(--font-body)}
+input,textarea,select{font-family:var(--font-body)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+
+/* ─────────────────────────────────────────────
+   ONBOARDING OVERLAY
+───────────────────────────────────────────── */
+#onboarding{
+  position:fixed;inset:0;
+  background:rgba(10,12,16,0.96);
+  backdrop-filter:blur(16px);
+  z-index:1000;
+  display:flex;align-items:center;justify-content:center;
+  animation:fadeIn .4s ease;
+}
+.ob-card{
+  background:var(--card);
+  border:1px solid var(--border2);
+  border-radius:16px;
+  width:540px;
+  max-width:calc(100vw - 32px);
+  padding:40px;
+  position:relative;
+  box-shadow:0 0 80px rgba(247,129,102,0.12);
+}
+.ob-logo{
+  font-family:var(--font-head);
+  font-size:22px;
+  font-weight:800;
+  letter-spacing:-.5px;
+  margin-bottom:32px;
+  display:flex;align-items:center;gap:10px;
+}
+.ob-logo span{
+  background:linear-gradient(135deg,var(--accent),var(--accent4));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.ob-steps{
+  display:flex;gap:8px;margin-bottom:32px;
+}
+.ob-step-dot{
+  height:4px;border-radius:99px;flex:1;
+  background:var(--border2);
+  transition:background .3s;
+}
+.ob-step-dot.active{background:var(--accent)}
+.ob-step-title{
+  font-family:var(--font-head);
+  font-size:20px;font-weight:700;
+  margin-bottom:10px;
+}
+.ob-step-desc{
+  color:var(--muted);
+  font-size:14px;
+  line-height:1.7;
+  margin-bottom:28px;
+}
+.ob-step-icon{
+  font-size:48px;text-align:center;
+  margin-bottom:20px;
+  animation:float 3s ease-in-out infinite;
+}
+.ob-next{
+  width:100%;
+  padding:14px;
+  background:var(--accent);
+  color:#0a0c10;
+  border:none;border-radius:var(--r);
+  font-family:var(--font-head);
+  font-size:15px;font-weight:700;
+  transition:opacity .2s,transform .15s;
+}
+.ob-next:hover{opacity:.9;transform:translateY(-1px)}
+
+/* ─────────────────────────────────────────────
+   LAYOUT
+───────────────────────────────────────────── */
+.app{display:flex;height:100vh}
+
+/* SIDEBAR */
+.sidebar{
+  width:var(--sidebar);
+  min-width:var(--sidebar);
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  padding:0;
+  overflow-y:auto;
+  position:sticky;top:0;height:100vh;
+}
+.sidebar-brand{
+  padding:20px 20px 16px;
+  border-bottom:1px solid var(--border);
+}
+.brand-name{
+  font-family:var(--font-head);
+  font-size:17px;font-weight:800;
+  letter-spacing:-.3px;
+  display:flex;align-items:center;gap:8px;
+}
+.brand-badge{
+  font-size:9px;font-weight:600;letter-spacing:.5px;
+  background:var(--accent);color:#0a0c10;
+  padding:2px 6px;border-radius:4px;
+}
+.brand-sub{
+  font-size:10px;color:var(--muted);margin-top:3px;
+  font-family:var(--font-mono);letter-spacing:.3px;
+}
+.sidebar-section{
+  padding:16px 12px 6px;
+  font-size:10px;letter-spacing:.8px;text-transform:uppercase;
+  color:var(--muted);font-weight:600;
+}
+.sidebar-link{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 12px;margin:1px 8px;
+  border-radius:7px;
+  font-size:13px;font-weight:500;
+  color:var(--muted);
+  transition:all .15s;
+  cursor:pointer;
+  border:1px solid transparent;
+}
+.sidebar-link:hover{background:var(--card);color:var(--text)}
+.sidebar-link.active{
+  background:rgba(247,129,102,.12);
+  color:var(--accent);
+  border-color:rgba(247,129,102,.2);
+}
+.sidebar-link .icon{font-size:15px;width:18px;text-align:center}
+.sidebar-link .badge{
+  margin-left:auto;
+  background:var(--accent);color:#0a0c10;
+  font-size:9px;font-weight:700;
+  padding:1px 6px;border-radius:99px;
+}
+.sidebar-footer{
+  margin-top:auto;
+  padding:16px;
+  border-top:1px solid var(--border);
+}
+.stat-mini{
+  display:flex;flex-direction:column;
+  gap:6px;
+}
+.stat-mini-row{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:11px;color:var(--muted);
+}
+.stat-mini-val{
+  font-weight:600;color:var(--text);
+  font-family:var(--font-mono);font-size:12px;
+}
+
+/* MAIN */
+.main{
+  flex:1;overflow-y:auto;
+  display:flex;flex-direction:column;
+}
+
+/* TOPBAR */
+.topbar{
+  padding:16px 28px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface);
+  position:sticky;top:0;z-index:10;
+}
+.topbar-title{
+  font-family:var(--font-head);
+  font-size:13px;font-weight:700;
+  letter-spacing:-.2px;
+  color:var(--muted);
+}
+.topbar-title span{color:var(--text)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.chip{
+  display:flex;align-items:center;gap:5px;
+  background:var(--card);border:1px solid var(--border2);
+  padding:5px 10px;border-radius:6px;
+  font-size:12px;color:var(--muted);
+}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:var(--accent3);animation:pulse 2s infinite}
+.topbar-btn{
+  padding:6px 14px;
+  background:var(--accent);color:#0a0c10;
+  border:none;border-radius:6px;
+  font-size:12px;font-weight:700;
+  font-family:var(--font-head);
+  transition:opacity .2s;
+}
+.topbar-btn:hover{opacity:.85}
+
+/* CONTENT AREA */
+.content{padding:28px;flex:1}
+
+/* HERO BANNER */
+.hero{
+  background:linear-gradient(135deg,rgba(247,129,102,.08),rgba(121,192,255,.05));
+  border:1px solid var(--border2);
+  border-radius:14px;
+  padding:28px 32px;
+  margin-bottom:28px;
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;
+  top:-60px;right:-60px;
+  width:200px;height:200px;
+  background:radial-gradient(circle,rgba(247,129,102,.15),transparent 70%);
+  pointer-events:none;
+}
+.hero-eyebrow{
+  font-size:11px;letter-spacing:1px;text-transform:uppercase;
+  color:var(--accent);font-weight:600;margin-bottom:8px;
+  font-family:var(--font-mono);
+}
+.hero-title{
+  font-family:var(--font-head);
+  font-size:28px;font-weight:800;letter-spacing:-.5px;
+  line-height:1.2;margin-bottom:10px;
+}
+.hero-title em{
+  font-style:normal;
+  background:linear-gradient(90deg,var(--accent),var(--gold));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero-sub{font-size:13px;color:var(--muted);max-width:480px;line-height:1.7}
+.hero-stats{
+  display:flex;gap:28px;margin-top:24px;
+  flex-wrap:wrap;
+}
+.hero-stat{
+  display:flex;flex-direction:column;gap:2px;
+}
+.hero-stat-val{
+  font-family:var(--font-head);
+  font-size:22px;font-weight:800;color:var(--accent);
+  line-height:1;
+}
+.hero-stat-label{font-size:11px;color:var(--muted);letter-spacing:.3px}
+
+/* CARDS */
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:20px;
+}
+.card-title{
+  font-family:var(--font-head);
+  font-size:13px;font-weight:700;
+  margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.card-title .sub{font-weight:400;color:var(--muted);font-size:11px;margin-left:auto;font-family:var(--font-mono)}
+
+/* GRID LAYOUTS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid-auto{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+
+/* ─────────────────────────────────────────────
+   INPUT SECTION
+───────────────────────────────────────────── */
+.input-section{margin-bottom:24px}
+.field-label{
+  font-size:11px;font-weight:600;
+  color:var(--muted);letter-spacing:.4px;text-transform:uppercase;
+  margin-bottom:6px;
+}
+.field-input{
+  width:100%;
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:8px;
+  padding:11px 14px;
+  color:var(--text);
+  font-size:13px;
+  transition:border-color .2s,box-shadow .2s;
+  outline:none;
+}
+.field-input:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(247,129,102,.1);
+}
+.field-input::placeholder{color:var(--muted)}
+.field-row{display:flex;gap:12px}
+.field-row .field-wrap{flex:1}
+.field-wrap{display:flex;flex-direction:column}
+
+.geo-tags{
+  display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;
+}
+.geo-tag{
+  padding:4px 10px;
+  border-radius:99px;
+  border:1px solid var(--border2);
+  font-size:11px;color:var(--muted);
+  cursor:pointer;
+  transition:all .15s;
+}
+.geo-tag:hover,.geo-tag.active{
+  background:rgba(247,129,102,.12);
+  border-color:var(--accent);
+  color:var(--accent);
+}
+
+.generate-btn{
+  width:100%;
+  padding:14px;
+  background:linear-gradient(135deg,var(--accent),#e85d3a);
+  color:#0a0c10;border:none;border-radius:9px;
+  font-family:var(--font-head);font-size:15px;font-weight:800;
+  letter-spacing:-.2px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:all .2s;
+  margin-top:20px;
+  position:relative;overflow:hidden;
+}
+.generate-btn::before{
+  content:'';
+  position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);
+  transform:translateX(-100%);
+  transition:transform .6s;
+}
+.generate-btn:hover::before{transform:translateX(100%)}
+.generate-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(247,129,102,.35)}
+.generate-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ─────────────────────────────────────────────
+   PIPELINE PROGRESS
+───────────────────────────────────────────── */
+.pipeline{
+  display:flex;align-items:center;gap:0;
+  margin-bottom:24px;
+  overflow-x:auto;
+  padding:4px 0;
+}
+.pipe-step{
+  display:flex;align-items:center;gap:0;flex:1;min-width:120px;
+}
+.pipe-node{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  flex:1;position:relative;
+}
+.pipe-circle{
+  width:38px;height:38px;border-radius:50%;
+  background:var(--surface);border:2px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;
+  transition:all .4s;
+  position:relative;z-index:1;
+}
+.pipe-circle.done{
+  background:rgba(86,211,100,.15);
+  border-color:var(--accent3);
+  color:var(--accent3);
+}
+.pipe-circle.active{
+  background:rgba(247,129,102,.15);
+  border-color:var(--accent);
+  animation:ringPulse 1.5s infinite;
+}
+.pipe-label{
+  font-size:10px;text-align:center;color:var(--muted);
+  font-weight:600;letter-spacing:.2px;line-height:1.3;
+  white-space:nowrap;
+}
+.pipe-label.done{color:var(--accent3)}
+.pipe-label.active{color:var(--accent)}
+.pipe-connector{
+  width:40px;height:2px;
+  background:var(--border2);
+  flex-shrink:0;
+  transition:background .4s;
+}
+.pipe-connector.done{background:var(--accent3)}
+
+/* ─────────────────────────────────────────────
+   KEYWORD INTELLIGENCE PANEL
+───────────────────────────────────────────── */
+.kw-clusters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.kw-cluster{
+  display:flex;align-items:center;gap:5px;
+  padding:5px 10px;border-radius:99px;
+  font-size:11px;font-weight:600;
+  border:1px solid;
+}
+.kw-cluster.info{background:rgba(121,192,255,.1);border-color:rgba(121,192,255,.3);color:var(--accent2)}
+.kw-cluster.trans{background:rgba(86,211,100,.1);border-color:rgba(86,211,100,.3);color:var(--accent3)}
+.kw-cluster.nav{background:rgba(210,168,255,.1);border-color:rgba(210,168,255,.3);color:var(--accent4)}
+.kw-cluster.comm{background:rgba(227,179,65,.1);border-color:rgba(227,179,65,.3);color:var(--gold)}
+
+.intent-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 0;border-bottom:1px solid var(--border);
+  font-size:12px;
+}
+.intent-row:last-child{border:none}
+.intent-pill{
+  padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600;
+}
+
+.gap-item{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:10px 0;border-bottom:1px solid var(--border);
+}
+.gap-item:last-child{border:none}
+.gap-dot{width:8px;height:8px;border-radius:50%;background:var(--red);margin-top:4px;flex-shrink:0}
+.gap-dot.yellow{background:var(--gold)}
+.gap-text{font-size:12px;line-height:1.5}
+.gap-text strong{font-size:11px;font-weight:700;color:var(--red);display:block;margin-bottom:2px}
+.gap-text strong.yellow{color:var(--gold)}
+
+/* ─────────────────────────────────────────────
+   SEO DASHBOARD
+───────────────────────────────────────────── */
+.seo-score-ring{
+  display:flex;flex-direction:column;align-items:center;
+  margin-bottom:20px;
+}
+.ring-wrap{position:relative;width:120px;height:120px}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-wrap .ring-val{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.ring-wrap .ring-num{
+  font-family:var(--font-head);font-size:28px;font-weight:800;line-height:1;
+  color:var(--accent3);
+}
+.ring-wrap .ring-denom{font-size:11px;color:var(--muted);margin-top:2px}
+
+.metric-bar{margin-bottom:14px}
+.metric-bar-header{
+  display:flex;justify-content:space-between;
+  font-size:12px;margin-bottom:6px;
+}
+.metric-bar-label{color:var(--muted)}
+.metric-bar-val{font-weight:700;font-family:var(--font-mono)}
+.bar-track{
+  height:6px;background:var(--border2);border-radius:99px;overflow:hidden;
+}
+.bar-fill{
+  height:100%;border-radius:99px;
+  transition:width 1.2s cubic-bezier(.4,0,.2,1);
+}
+.bar-fill.green{background:linear-gradient(90deg,var(--accent3),#34d058)}
+.bar-fill.blue{background:linear-gradient(90deg,var(--accent2),#1f6feb)}
+.bar-fill.orange{background:linear-gradient(90deg,var(--accent),var(--gold))}
+.bar-fill.purple{background:linear-gradient(90deg,var(--accent4),#8b62d4)}
+.bar-fill.red{background:linear-gradient(90deg,#ff7b7b,var(--red))}
+
+.snippet-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:5px 12px;border-radius:99px;
+  font-size:12px;font-weight:700;
+  background:rgba(86,211,100,.15);border:1px solid rgba(86,211,100,.3);
+  color:var(--accent3);
+}
+
+/* ─────────────────────────────────────────────
+   BLOG CONTENT AREA
+───────────────────────────────────────────── */
+.blog-content{
+  font-size:13px;line-height:1.85;color:var(--text);
+  max-height:400px;overflow-y:auto;
+  padding-right:8px;
+}
+.blog-content h1{
+  font-family:var(--font-head);font-size:20px;font-weight:800;
+  color:var(--text);margin-bottom:12px;line-height:1.3;
+}
+.blog-content h2{
+  font-family:var(--font-head);font-size:15px;font-weight:700;
+  color:var(--accent2);margin:18px 0 8px;padding-left:10px;
+  border-left:3px solid var(--accent2);
+}
+.blog-content h3{
+  font-family:var(--font-head);font-size:13px;font-weight:700;
+  color:var(--accent4);margin:14px 0 6px;
+}
+.blog-content p{margin-bottom:10px;color:#cdd5df}
+.blog-content strong{color:var(--text)}
+.blog-content .highlight-box{
+  background:rgba(247,129,102,.08);border:1px solid rgba(247,129,102,.2);
+  border-radius:8px;padding:12px 16px;margin:14px 0;font-size:12px;
+  line-height:1.7;
+}
+
+/* ─────────────────────────────────────────────
+   PUBLISH PANEL
+───────────────────────────────────────────── */
+.platform-grid{display:flex;flex-direction:column;gap:8px}
+.platform-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;background:var(--surface);border:1px solid var(--border2);
+  border-radius:8px;
+  transition:all .2s;
+}
+.platform-row:hover{border-color:var(--accent);background:rgba(247,129,102,.04)}
+.platform-info{display:flex;align-items:center;gap:10px}
+.platform-icon{font-size:18px;width:28px;text-align:center}
+.platform-name{font-size:12px;font-weight:600}
+.platform-url{font-size:10px;color:var(--muted)}
+.pub-btn{
+  padding:5px 12px;font-size:11px;font-weight:700;
+  border-radius:5px;border:none;
+  background:var(--surface);border:1px solid var(--border2);
+  color:var(--muted);cursor:pointer;
+  transition:all .2s;
+  font-family:var(--font-head);
+}
+.pub-btn:hover{background:var(--accent);color:#0a0c10;border-color:var(--accent)}
+.pub-btn.published{
+  background:rgba(86,211,100,.15);
+  border-color:rgba(86,211,100,.3);
+  color:var(--accent3);
+  cursor:default;
+}
+.autopub-btn{
+  width:100%;margin-top:12px;padding:11px;
+  background:linear-gradient(135deg,#1f6feb,#388bfd);
+  color:#fff;border:none;border-radius:8px;
+  font-family:var(--font-head);font-size:13px;font-weight:700;
+  cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.autopub-btn:hover{opacity:.9;transform:translateY(-1px)}
+
+/* ─────────────────────────────────────────────
+   ANALYTICS SIDEBAR PANEL
+───────────────────────────────────────────── */
+.analytics-panel{
+  width:280px;min-width:280px;
+  background:var(--surface);border-left:1px solid var(--border);
+  padding:20px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:20px;
+}
+.an-title{
+  font-family:var(--font-head);font-size:12px;font-weight:700;
+  color:var(--muted);letter-spacing:.4px;text-transform:uppercase;
+  margin-bottom:12px;
+}
+.geo-bar-item{
+  display:flex;align-items:center;gap:8px;margin-bottom:8px;
+}
+.geo-bar-region{font-size:11px;color:var(--muted);min-width:80px}
+.geo-bar-track{flex:1;height:5px;background:var(--border2);border-radius:99px;overflow:hidden}
+.geo-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent4))}
+.geo-bar-pct{font-size:11px;color:var(--text);font-family:var(--font-mono);min-width:30px;text-align:right}
+
+.link-suggestion{
+  display:flex;flex-direction:column;gap:8px;
+}
+.link-item{
+  padding:8px 10px;background:var(--card);border:1px solid var(--border);
+  border-radius:7px;font-size:11px;cursor:pointer;
+  transition:all .15s;
+}
+.link-item:hover{border-color:var(--accent2);color:var(--accent2)}
+.link-item .link-score{
+  font-size:10px;color:var(--accent3);font-family:var(--font-mono);
+  margin-top:3px;
+}
+
+.radar-wrap{position:relative;width:100%;padding-bottom:100%}
+.radar-wrap canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+
+/* ─────────────────────────────────────────────
+   LIVE SCORE TICKER
+───────────────────────────────────────────── */
+.score-ticker{
+  position:fixed;bottom:20px;right:20px;
+  background:var(--card);border:1px solid var(--border2);
+  border-radius:12px;padding:14px 18px;
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+  display:flex;align-items:center;gap:14px;
+  z-index:50;
+  animation:slideUp .5s cubic-bezier(.4,0,.2,1);
+}
+.score-ticker.hidden{display:none}
+.ticker-live{
+  font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+  color:var(--accent3);display:flex;align-items:center;gap:4px;
+}
+.ticker-live::before{
+  content:'';width:6px;height:6px;border-radius:50%;
+  background:var(--accent3);animation:pulse 1.5s infinite;
+}
+.ticker-score{
+  font-family:var(--font-head);font-size:24px;font-weight:800;
+  color:var(--accent3);line-height:1;
+}
+.ticker-label{font-size:10px;color:var(--muted)}
+.ticker-close{
+  background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;
+  margin-left:4px;
+}
+
+/* ─────────────────────────────────────────────
+   LOADING SPINNER
+───────────────────────────────────────────── */
+.spinner{
+  width:16px;height:16px;border-radius:50%;
+  border:2px solid rgba(10,12,16,.3);
+  border-top-color:#0a0c10;
+  animation:spin .7s linear infinite;
+  display:inline-block;
+}
+
+/* ─────────────────────────────────────────────
+   TABS
+───────────────────────────────────────────── */
+.tab-row{
+  display:flex;gap:2px;
+  background:var(--surface);border-radius:8px;padding:3px;
+  border:1px solid var(--border);
+  margin-bottom:18px;
+}
+.tab-btn{
+  flex:1;padding:7px 12px;border-radius:6px;
+  background:none;border:none;
+  font-size:12px;font-weight:600;color:var(--muted);
+  cursor:pointer;transition:all .15s;font-family:var(--font-body);
+}
+.tab-btn.active{background:var(--card);color:var(--text)}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+/* ─────────────────────────────────────────────
+   TOASTS
+───────────────────────────────────────────── */
+.toast-container{
+  position:fixed;top:20px;right:20px;
+  display:flex;flex-direction:column;gap:8px;z-index:999;
+}
+.toast{
+  background:var(--card);border:1px solid var(--border2);
+  border-radius:9px;padding:12px 16px;
+  font-size:12px;
+  animation:slideIn .3s ease;
+  display:flex;align-items:center;gap:8px;
+  box-shadow:0 4px 20px rgba(0,0,0,.4);
+  max-width:300px;
+}
+.toast.success{border-color:rgba(86,211,100,.3)}
+.toast.error{border-color:rgba(248,81,73,.3)}
+
+/* ─────────────────────────────────────────────
+   ANIMATIONS
+───────────────────────────────────────────── */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes ringPulse{0%,100%{box-shadow:0 0 0 0 rgba(247,129,102,.4)}50%{box-shadow:0 0 0 8px rgba(247,129,102,0)}}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes typing{0%{width:0}100%{width:100%}}
+
+.animate-in{animation:fadeInUp .4s ease both}
+.delay-1{animation-delay:.1s}
+.delay-2{animation-delay:.2s}
+.delay-3{animation-delay:.3s}
+
+/* ─────────────────────────────────────────────
+   SECTION VISIBILITY
+───────────────────────────────────────────── */
+.section{display:none}
+.section.visible{display:block;animation:fadeInUp .4s ease}
+
+/* ─────────────────────────────────────────────
+   VIEW SWITCHER
+───────────────────────────────────────────── */
+.page{display:none}
+.page.active{display:flex;flex:1}
+
+/* ─────────────────────────────────────────────
+   MISC
+───────────────────────────────────────────── */
+.divider{height:1px;background:var(--border);margin:20px 0}
+.flex{display:flex}
+.items-center{align-items:center}
+.gap-8{gap:8px}
+.mt-4{margin-top:4px}
+.text-muted{color:var(--muted)}
+.text-xs{font-size:11px}
+.text-mono{font-family:var(--font-mono)}
+.font-head{font-family:var(--font-head)}
+.font-700{font-weight:700}
+.mb-16{margin-bottom:16px}
+.placeholder-section{
+  text-align:center;padding:60px 20px;color:var(--muted);
+}
+.placeholder-section .icon{font-size:40px;margin-bottom:12px}
+.placeholder-section p{font-size:13px}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════
+     ONBOARDING OVERLAY
+════════════════════════════════════════════ -->
+<div id="onboarding">
+  <div class="ob-card">
+    <div class="ob-logo"><span>Promptly</span> <span class="brand-badge">v1.0</span></div>
+    <div class="ob-steps">
+      <div class="ob-step-dot active" id="ob-dot-0"></div>
+      <div class="ob-step-dot" id="ob-dot-1"></div>
+      <div class="ob-step-dot" id="ob-dot-2"></div>
+    </div>
+    <div id="ob-content">
+      <!-- Steps rendered by JS -->
+    </div>
+    <button class="ob-next" id="ob-next">Get Started →</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     TOAST CONTAINER
+════════════════════════════════════════════ -->
+<div class="toast-container" id="toasts"></div>
+
+<!-- ════════════════════════════════════════════
+     LIVE SEO TICKER
+════════════════════════════════════════════ -->
+<div class="score-ticker hidden" id="score-ticker">
+  <div>
+    <div class="ticker-live">Live SEO</div>
+    <div class="ticker-label">Score</div>
+  </div>
+  <div>
+    <div class="ticker-score" id="ticker-val">0</div>
+    <div class="ticker-label">/ 100</div>
+  </div>
+  <button class="ticker-close" onclick="document.getElementById('score-ticker').classList.add('hidden')">×</button>
+</div>
+
+<!-- ════════════════════════════════════════════
+     APP SHELL
+════════════════════════════════════════════ -->
+<div class="app">
+
+  <!-- ── SIDEBAR ── -->
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-name">
+        <span>⚡</span>
+        <span>Promptly</span>
+        <span class="brand-badge">AI</span>
+      </div>
+      <div class="brand-sub">Built by CodeVerse · Bizmark'26</div>
+    </div>
+
+    <div class="sidebar-section">Workspace</div>
+    <div class="sidebar-link active" data-page="generator" onclick="switchPage(this,'generator')">
+      <span class="icon">✦</span> Blog Generator <span class="badge">NEW</span>
+    </div>
+    <div class="sidebar-link" data-page="analytics" onclick="switchPage(this,'analytics')">
+      <span class="icon">📊</span> Analytics
+    </div>
+    <div class="sidebar-link" data-page="published" onclick="switchPage(this,'published')">
+      <span class="icon">🚀</span> Published
+    </div>
+    <div class="sidebar-link" data-page="settings" onclick="switchPage(this,'settings')">
+      <span class="icon">⚙️</span> Settings
+    </div>
+
+    <div class="sidebar-section">Tools</div>
+    <div class="sidebar-link" onclick="showToast('🔍 SERP Analyzer coming soon!','info')">
+      <span class="icon">🔍</span> SERP Analyzer
+    </div>
+    <div class="sidebar-link" onclick="showToast('🔗 Link Builder coming soon!','info')">
+      <span class="icon">🔗</span> Link Builder
+    </div>
+    <div class="sidebar-link" onclick="showToast('🌐 GEO Planner coming soon!','info')">
+      <span class="icon">🌐</span> GEO Planner
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="stat-mini">
+        <div class="stat-mini-row"><span>Blogs Generated</span><span class="stat-mini-val" id="sb-blogs">0</span></div>
+        <div class="stat-mini-row"><span>Avg SEO Score</span><span class="stat-mini-val" id="sb-score">—</span></div>
+        <div class="stat-mini-row"><span>Platforms Live</span><span class="stat-mini-val" id="sb-platforms">0</span></div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ══════════════════════════════════════
+       PAGE: GENERATOR
+  ═══════════════════════════════════════ -->
+  <div class="page active" id="page-generator">
+
+    <!-- MAIN WORKSPACE -->
+    <div class="main">
+
+      <div class="topbar">
+        <div class="topbar-title">Promptly <span>/ Blog Generator <span style="font-size:10px;color:var(--muted);font-weight:400">· Built by CodeVerse</span></span></div>
+        <div class="topbar-right">
+          <div class="chip">
+            <span class="dot"></span>
+            <span>AI Engine Online</span>
+          </div>
+          <button class="topbar-btn" onclick="resetAll()">+ New Blog</button>
+        </div>
+      </div>
+
+      <div class="content">
+
+        <!-- HERO -->
+        <div class="hero animate-in">
+          <div class="hero-eyebrow">✦ Promptly — AI Blog Engine · Built by CodeVerse</div>
+          <div class="hero-title">Turning Prompts into<br><em>Rankings at Scale</em></div>
+          <div class="hero-sub">Prompt-chain powered · GEO-optimized · SEO validated · Auto-published to 5+ platforms</div>
+          <div class="hero-stats">
+            <div class="hero-stat"><div class="hero-stat-val">&lt;2m</div><div class="hero-stat-label">Generation Time</div></div>
+            <div class="hero-stat"><div class="hero-stat-val">88–92</div><div class="hero-stat-label">Avg SEO Score</div></div>
+            <div class="hero-stat"><div class="hero-stat-val">&lt;12%</div><div class="hero-stat-label">AI Detection</div></div>
+            <div class="hero-stat"><div class="hero-stat-val">5+</div><div class="hero-stat-label">Auto-Platforms</div></div>
+          </div>
+        </div>
+
+        <!-- INPUT CARD -->
+        <div class="card animate-in delay-1 mb-16">
+          <div class="card-title">📝 Blog Input<span class="sub">Stage 0 — Configuration</span></div>
+
+          <div class="field-row mb-16">
+            <div class="field-wrap">
+              <div class="field-label">Primary Keyword *</div>
+              <input class="field-input" id="inp-keyword" placeholder="e.g. best ai blog tool india 2025" />
+            </div>
+            <div class="field-wrap">
+              <div class="field-label">Niche / Industry *</div>
+              <input class="field-input" id="inp-niche" placeholder="e.g. SaaS, MarTech, EdTech..." />
+            </div>
+          </div>
+
+          <div class="field-wrap mb-16">
+            <div class="field-label">Competitor URLs (optional, comma-separated)</div>
+            <input class="field-input" id="inp-competitors" placeholder="https://competitor1.com, https://competitor2.com" />
+          </div>
+
+          <div class="field-label">GEO Targeting Region</div>
+          <div class="geo-tags" id="geo-tags">
+            <span class="geo-tag active" onclick="selectGeo(this,'India 🇮🇳')">India 🇮🇳</span>
+            <span class="geo-tag" onclick="selectGeo(this,'Mumbai')">Mumbai</span>
+            <span class="geo-tag" onclick="selectGeo(this,'Bangalore')">Bangalore</span>
+            <span class="geo-tag" onclick="selectGeo(this,'Delhi')">Delhi</span>
+            <span class="geo-tag" onclick="selectGeo(this,'US 🇺🇸')">US 🇺🇸</span>
+            <span class="geo-tag" onclick="selectGeo(this,'Global')">Global 🌐</span>
+          </div>
+
+          <button class="generate-btn" id="gen-btn" onclick="startGeneration()">
+            <span id="gen-btn-icon">⚡</span>
+            <span id="gen-btn-text">Generate Blog with Promptly AI</span>
+          </button>
+        </div>
+
+        <!-- PIPELINE PROGRESS (hidden until generation) -->
+        <div class="section" id="sec-pipeline">
+          <div class="card mb-16">
+            <div class="card-title">🔄 Promptly Prompt Engine Pipeline<span class="sub">Multi-Stage Processing</span></div>
+            <div class="pipeline" id="pipeline">
+              <div class="pipe-step">
+                <div class="pipe-node">
+                  <div class="pipe-circle" id="pipe-0">🔍</div>
+                  <div class="pipe-label" id="pipe-lbl-0">Keyword<br>Expansion</div>
+                </div>
+                <div class="pipe-connector" id="pipe-conn-0"></div>
+              </div>
+              <div class="pipe-step">
+                <div class="pipe-node">
+                  <div class="pipe-circle" id="pipe-1">🧠</div>
+                  <div class="pipe-label" id="pipe-lbl-1">Intent<br>Analysis</div>
+                </div>
+                <div class="pipe-connector" id="pipe-conn-1"></div>
+              </div>
+              <div class="pipe-step">
+                <div class="pipe-node">
+                  <div class="pipe-circle" id="pipe-2">📋</div>
+                  <div class="pipe-label" id="pipe-lbl-2">Outline<br>Generation</div>
+                </div>
+                <div class="pipe-connector" id="pipe-conn-2"></div>
+              </div>
+              <div class="pipe-step">
+                <div class="pipe-node">
+                  <div class="pipe-circle" id="pipe-3">✍️</div>
+                  <div class="pipe-label" id="pipe-lbl-3">Blog<br>Generation</div>
+                </div>
+                <div class="pipe-connector" id="pipe-conn-3"></div>
+              </div>
+              <div class="pipe-step">
+                <div class="pipe-node">
+                  <div class="pipe-circle" id="pipe-4">🛡️</div>
+                  <div class="pipe-label" id="pipe-lbl-4">Humanization<br>Layer</div>
+                </div>
+                <div class="pipe-connector" id="pipe-conn-4"></div>
+              </div>
+              <div class="pipe-step">
+                <div class="pipe-node">
+                  <div class="pipe-circle" id="pipe-5">✅</div>
+                  <div class="pipe-label" id="pipe-lbl-5">SEO<br>Validation</div>
+                </div>
+              </div>
+            </div>
+            <div id="pipe-status" style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px;font-family:var(--font-mono)"></div>
+          </div>
+        </div>
+
+        <!-- KEYWORD INTELLIGENCE (hidden until generated) -->
+        <div class="section" id="sec-kw">
+          <div class="grid-2 mb-16">
+            <div class="card">
+              <div class="card-title">🎯 Keyword Clusters<span class="sub">Semantic Groups</span></div>
+              <div class="kw-clusters" id="kw-clusters"></div>
+              <div class="divider"></div>
+              <div id="intent-list"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">🕳️ SERP Gap Radar<span class="sub">Missing Topics</span></div>
+              <div id="gap-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOG CONTENT + SEO (hidden until generated) -->
+        <div class="section" id="sec-blog">
+          <div class="grid-2 mb-16">
+            <div class="card">
+              <div class="card-title">📄 Generated Blog<span class="sub">SEO-Optimized Draft</span></div>
+              <div class="tab-row">
+                <button class="tab-btn active" onclick="switchTab('preview',this)">Preview</button>
+                <button class="tab-btn" onclick="switchTab('raw',this)">Raw</button>
+              </div>
+              <div class="tab-pane active" id="tab-preview">
+                <div class="blog-content" id="blog-preview"></div>
+              </div>
+              <div class="tab-pane" id="tab-raw">
+                <div class="blog-content" id="blog-raw" style="font-family:var(--font-mono);font-size:11px;color:var(--muted)"></div>
+              </div>
+            </div>
+
+            <!-- SEO DASHBOARD -->
+            <div class="card">
+              <div class="card-title">📊 SEO Validation Dashboard<span class="sub">Real-Time</span></div>
+              <div class="seo-score-ring">
+                <div class="ring-wrap">
+                  <svg width="120" height="120" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="50" fill="none" stroke="var(--border2)" stroke-width="10"/>
+                    <circle cx="60" cy="60" r="50" fill="none" stroke="var(--accent3)" stroke-width="10"
+                      stroke-dasharray="314" stroke-dashoffset="314" stroke-linecap="round"
+                      id="ring-circle" style="transition:stroke-dashoffset 1.5s cubic-bezier(.4,0,.2,1)"/>
+                  </svg>
+                  <div class="ring-val">
+                    <div class="ring-num" id="seo-num">0</div>
+                    <div class="ring-denom">/ 100</div>
+                  </div>
+                </div>
+                <div style="margin-top:6px;font-size:11px;color:var(--accent3);font-weight:700" id="seo-grade"></div>
+              </div>
+
+              <div id="seo-metrics"></div>
+
+              <div style="margin-top:14px">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                  <span style="font-size:12px;color:var(--muted)">Snippet Readiness</span>
+                  <span class="snippet-badge" id="snippet-badge">✓ Yes</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PUBLISH (hidden until generated) -->
+        <div class="section" id="sec-publish">
+          <div class="card mb-16">
+            <div class="card-title">🚀 Publishing System<span class="sub">Multi-Platform Distribution</span></div>
+            <div class="grid-2">
+              <div class="platform-grid" id="platform-list"></div>
+              <div>
+                <button class="autopub-btn" id="autopub-btn" onclick="autoPublishAll()">
+                  <span>🚀</span><span>Auto Publish to All Platforms</span>
+                </button>
+                <div style="margin-top:12px;font-size:11px;color:var(--muted);line-height:1.6">
+                  Publishes with canonical URLs, schema markup, OG tags, and sitemap pings — fully indexed within 24h.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /content -->
+    </div><!-- /main -->
+
+    <!-- ── ANALYTICS PANEL ── -->
+    <div class="analytics-panel" id="analytics-side">
+
+      <div>
+        <div class="an-title">GEO Intelligence</div>
+        <div id="geo-bars"></div>
+      </div>
+
+      <div class="divider" style="margin:0"></div>
+
+      <div>
+        <div class="an-title">Internal Link Suggester</div>
+        <div class="link-suggestion" id="link-suggestions"></div>
+      </div>
+
+      <div class="divider" style="margin:0"></div>
+
+      <div>
+        <div class="an-title">Competitor Gap Radar</div>
+        <canvas id="radar-canvas" width="240" height="240"></canvas>
+      </div>
+
+      <div class="divider" style="margin:0"></div>
+
+      <div>
+        <div class="an-title">GEO Keyword Variants</div>
+        <div id="geo-variants" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+      </div>
+
+    </div><!-- /analytics-panel -->
+
+  </div><!-- /page-generator -->
+
+  <!-- ══════════════════════════════════════
+       PAGE: ANALYTICS
+  ═══════════════════════════════════════ -->
+  <div class="page" id="page-analytics">
+    <div class="main">
+      <div class="topbar">
+        <div class="topbar-title">Promptly <span>/ Analytics <span style="font-size:10px;color:var(--muted);font-weight:400">· Built by CodeVerse</span></span></div>
+      </div>
+      <div class="content">
+        <div class="hero" style="margin-bottom:24px">
+          <div class="hero-eyebrow">Performance Overview</div>
+          <div class="hero-title">Promptly <em>Intelligence</em></div>
+        </div>
+        <div class="grid-3 mb-16">
+          <div class="card">
+            <div class="card-title">📈 Total Blogs</div>
+            <div style="font-family:var(--font-head);font-size:40px;font-weight:800;color:var(--accent)" id="an-blogs">0</div>
+            <div style="font-size:11px;color:var(--muted)">Generated this session</div>
+          </div>
+          <div class="card">
+            <div class="card-title">🏆 Best SEO Score</div>
+            <div style="font-family:var(--font-head);font-size:40px;font-weight:800;color:var(--accent3)" id="an-top-score">—</div>
+            <div style="font-size:11px;color:var(--muted)">Out of 100 points</div>
+          </div>
+          <div class="card">
+            <div class="card-title">⚡ Avg Generation</div>
+            <div style="font-family:var(--font-head);font-size:40px;font-weight:800;color:var(--accent2)">&lt;2m</div>
+            <div style="font-size:11px;color:var(--muted)">Per blog end-to-end</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🌐 Platform Distribution</div>
+          <div id="platform-dist" style="display:flex;flex-direction:column;gap:10px;margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: PUBLISHED
+  ═══════════════════════════════════════ -->
+  <div class="page" id="page-published">
+    <div class="main">
+      <div class="topbar">
+        <div class="topbar-title">Promptly <span>/ Published Blogs <span style="font-size:10px;color:var(--muted);font-weight:400">· Built by CodeVerse</span></span></div>
+      </div>
+      <div class="content">
+        <div id="published-list">
+          <div class="placeholder-section">
+            <div class="icon">📭</div>
+            <p>No blogs published yet. Generate your first blog!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PAGE: SETTINGS
+  ═══════════════════════════════════════ -->
+  <div class="page" id="page-settings">
+    <div class="main">
+      <div class="topbar">
+        <div class="topbar-title">Promptly <span>/ Settings <span style="font-size:10px;color:var(--muted);font-weight:400">· Built by CodeVerse</span></span></div>
+      </div>
+      <div class="content">
+        <div class="card mb-16">
+          <div class="card-title">🔑 API Configuration</div>
+          <div class="field-row">
+            <div class="field-wrap"><div class="field-label">Claude / OpenAI Key</div><input class="field-input" type="password" placeholder="sk-..." /></div>
+            <div class="field-wrap"><div class="field-label">SEMRush API Key</div><input class="field-input" type="password" placeholder="semrush-..." /></div>
+          </div>
+        </div>
+        <div class="card mb-16">
+          <div class="card-title">🎛️ Generation Defaults</div>
+          <div class="field-row">
+            <div class="field-wrap"><div class="field-label">Target Keyword Density</div><input class="field-input" value="1.4%" /></div>
+            <div class="field-wrap"><div class="field-label">Readability Grade Target</div><input class="field-input" value="Grade 8-9" /></div>
+            <div class="field-wrap"><div class="field-label">AI Detection Threshold</div><input class="field-input" value="< 12%" /></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🚀 Platform Credentials</div>
+          <div class="field-row">
+            <div class="field-wrap"><div class="field-label">WordPress URL</div><input class="field-input" placeholder="https://yourblog.com" /></div>
+            <div class="field-wrap"><div class="field-label">Medium Token</div><input class="field-input" type="password" placeholder="medium-token" /></div>
+          </div>
+          <div class="field-row" style="margin-top:12px">
+            <div class="field-wrap"><div class="field-label">Hashnode API Key</div><input class="field-input" type="password" placeholder="hashnode-..." /></div>
+            <div class="field-wrap"><div class="field-label">Substack Email</div><input class="field-input" placeholder="you@substack.com" /></div>
+          </div>
+          <button class="generate-btn" style="margin-top:16px" onclick="showToast('✅ Settings saved!','success')">Save Configuration</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+/* ════════════════════════════════════════════
+   ONBOARDING
+════════════════════════════════════════════ */
+const OB_STEPS = [
+  { icon:'🎯', title:'Welcome to Promptly', desc:'The prompt-powered blog engine engineered by team CodeVerse. Transform any keyword into a fully optimized, published blog in under 2 minutes — at scale.' },
+  { icon:'🧠', title:'Multi-Stage Prompt Engine', desc:'Our 6-stage pipeline handles keyword expansion, intent clustering, outline generation, blog writing, humanization, and SEO validation — automatically.' },
+  { icon:'🚀', title:'One Click, 5 Platforms', desc:'Auto-publish to Medium, LinkedIn, WordPress, Hashnode, and Substack simultaneously with canonical tags, schema markup, and sitemap pings.' },
+];
+let obStep = 0;
+function renderOb() {
+  const s = OB_STEPS[obStep];
+  document.getElementById('ob-content').innerHTML = `
+    <div class="ob-step-icon">${s.icon}</div>
+    <div class="ob-step-title">${s.title}</div>
+    <div class="ob-step-desc">${s.desc}</div>
+  `;
+  document.querySelectorAll('.ob-step-dot').forEach((d,i)=>{
+    d.classList.toggle('active', i<=obStep);
+  });
+  document.getElementById('ob-next').textContent = obStep < OB_STEPS.length-1 ? 'Next →' : 'Start Building ⚡';
+}
+document.getElementById('ob-next').addEventListener('click',()=>{
+  if(obStep < OB_STEPS.length-1){ obStep++; renderOb(); }
+  else { document.getElementById('onboarding').style.display='none'; initRadar(); }
+});
+renderOb();
+
+/* ════════════════════════════════════════════
+   PAGE SWITCHING
+════════════════════════════════════════════ */
+function switchPage(el, pageId) {
+  document.querySelectorAll('.sidebar-link').forEach(l=>l.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+pageId).classList.add('active');
+  updateAnalytics();
+}
+
+/* ════════════════════════════════════════════
+   GEO SELECT
+════════════════════════════════════════════ */
+let selectedGeo = 'India 🇮🇳';
+function selectGeo(el, geo) {
+  document.querySelectorAll('.geo-tag').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  selectedGeo = geo;
+  updateGeoVariants();
+}
+
+/* ════════════════════════════════════════════
+   DATA GENERATORS
+════════════════════════════════════════════ */
+function getKeyword(){ return document.getElementById('inp-keyword').value.trim() || 'ai blog tool india'; }
+function getNiche(){ return document.getElementById('inp-niche').value.trim() || 'SaaS / MarTech'; }
+
+const INTENT_COLORS = {
+  Informational:{ bg:'rgba(121,192,255,.12)', c:'var(--accent2)' },
+  Transactional:{ bg:'rgba(86,211,100,.12)', c:'var(--accent3)' },
+  Navigational:{ bg:'rgba(210,168,255,.12)', c:'var(--accent4)' },
+  Commercial:{ bg:'rgba(227,179,65,.12)', c:'var(--gold)' },
+};
+
+function buildKeywordData(kw, niche) {
+  const base = kw.toLowerCase();
+  const words = base.split(' ');
+  const clusters = [
+    { label:`${words[0]} tools`, type:'trans' },
+    { label:`best ${niche.toLowerCase()}`, type:'info' },
+    { label:`${base} guide`, type:'info' },
+    { label:`${words[0]} pricing`, type:'comm' },
+    { label:`top 10 ${words[0]}`, type:'info' },
+    { label:`${base} vs competitors`, type:'comm' },
+    { label:`${niche.toLowerCase()} automation`, type:'nav' },
+    { label:`free ${words[0]}`, type:'trans' },
+  ];
+  const intents = [
+    { kw: base, intent:'Informational', vol:'18,400', diff:'42' },
+    { kw: `${base} free`, intent:'Transactional', vol:'9,200', diff:'31' },
+    { kw: `best ${words[0]} tool`, intent:'Commercial', vol:'6,100', diff:'55' },
+    { kw: `${words[0]} pricing india`, intent:'Transactional', vol:'3,800', diff:'28' },
+    { kw: `${niche.toLowerCase()} blog automation`, intent:'Navigational', vol:'2,200', diff:'19' },
+  ];
+  const gaps = [
+    { label:'CRITICAL', text:`"${words[0]} vs manual blogging" — zero coverage in top 10 results`, color:'red' },
+    { label:'CRITICAL', text:`Pricing comparison page missing for India market`, color:'red' },
+    { label:'MEDIUM', text:`Case studies with ROI data — only 1 competitor covers this`, color:'yellow' },
+    { label:'MEDIUM', text:`Video walkthroughs / embeds — none in top 5 SERP`, color:'yellow' },
+    { label:'LOW', text:`Schema FAQ markup missing from 8/10 ranking pages`, color:'yellow' },
+  ];
+  return { clusters, intents, gaps };
+}
+
+function buildBlog(kw, niche, geo) {
+  const title = `${kw.charAt(0).toUpperCase()+kw.slice(1)}: The Complete ${new Date().getFullYear()} Guide for ${niche} Brands`;
+  return {
+    title,
+    html: `
+<h1>${title}</h1>
+<p>If you're a <strong>${niche}</strong> brand in ${geo} looking to dominate organic search without burning through your content budget, you've landed on exactly the right resource. In this comprehensive guide, we break down everything you need to know about <strong>${kw}</strong> — from strategy to execution.</p>
+
+<div class="highlight-box">
+  💡 <strong>Quick Snapshot:</strong> Brands using AI-powered blog automation report a <strong>3× faster content output</strong> with SEO scores averaging 88–92/100. This guide shows you how to replicate those results.
+</div>
+
+<h2>What Is ${kw.charAt(0).toUpperCase()+kw.slice(1)} and Why Does It Matter?</h2>
+<p>At its core, <strong>${kw}</strong> refers to the systematic use of AI and structured prompt chains to generate, optimize, and distribute blog content at scale. For ${niche} businesses in ${geo}, this translates directly into compounding organic traffic — without the overhead of a full content team.</p>
+<p>The ${geo} digital content market is projected to reach ₹28,000 crore by 2026, and brands that invest in SEO-optimized content infrastructure today are capturing disproportionate shares of that growth.</p>
+
+<h2>The 5-Stage Blog Engine Architecture</h2>
+<h3>Stage 1: Keyword Intelligence</h3>
+<p>Effective ${kw} starts with clustering your primary keyword into semantic groups. This means identifying informational, transactional, navigational, and commercial intent variations — and targeting each with precision-crafted content.</p>
+
+<h3>Stage 2: Prompt Architecture</h3>
+<p>A single-shot prompt doesn't cut it. The Promptly approach — engineered by team CodeVerse — uses a <strong>6-stage prompt chain</strong>: expand → cluster → outline → draft → humanize → validate. Each stage builds on the last, ensuring consistency and quality at scale.</p>
+
+<h3>Stage 3: AI Content Generation</h3>
+<p>With the right prompt architecture, AI-generated content achieves a keyword density of <strong>1.3–1.6%</strong> — the sweet spot for Google's NLP algorithms — while maintaining a natural, human-readable Grade 8–9 readability score.</p>
+
+<h3>Stage 4: Humanization Layer</h3>
+<p>This is the secret weapon. Post-generation, content passes through a humanization filter that breaks up AI-typical sentence patterns, adds regional vernacular cues for ${geo}, and drops AI detection rates below 12%.</p>
+
+<h3>Stage 5: SEO Validation & Publishing</h3>
+<p>Before a single word goes live, the SEO Validation Dashboard runs checks on keyword density, readability grade, snippet eligibility, and AI detection score. Only content scoring 85+ gets pushed to the publish queue.</p>
+
+<h2>GEO Optimization for ${geo}</h2>
+<p>Regional SEO is non-negotiable for ${niche} brands targeting ${geo}. Keyword variants like "ai blog tool mumbai", "best content tool bangalore", and "seo automation delhi ncr" carry significantly lower competition with strong local intent signals. Incorporating these into your content architecture multiplies your long-tail capture rate by 2–4×.</p>
+
+<h2>Implementation Checklist</h2>
+<p>To successfully deploy ${kw} in your ${niche} workflow: configure your keyword cluster map, build your prompt chain template, connect your publishing APIs, set your SEO score threshold (recommend 85+), and activate your GEO variant layer for regional targeting.</p>
+
+<h2>The Results: What to Expect</h2>
+<p>Brands implementing structured ${kw} pipelines report blog generation times under 2 minutes, average SEO scores of 88–92/100, AI detection rates below 12%, and simultaneous publishing to 5+ platforms. The compounding effect on organic traffic typically becomes measurable within 90 days of consistent publishing.</p>
+    `,
+    seoScore: Math.floor(Math.random()*5)+87,
+    kwDensity: (Math.random()*0.3+1.3).toFixed(1),
+    readability: Math.floor(Math.random()*2)+8,
+    aiDetection: Math.floor(Math.random()*5)+8,
+  };
+}
+
+/* ════════════════════════════════════════════
+   GENERATION FLOW
+════════════════════════════════════════════ */
+const PIPE_STAGES = [
+  { label:'Keyword\nExpansion', msg:'Expanding keyword clusters with semantic graph...' },
+  { label:'Intent\nAnalysis', msg:'Classifying search intent for each cluster...' },
+  { label:'Outline\nGeneration', msg:'Structuring SEO-optimized content outline...' },
+  { label:'Blog\nGeneration', msg:'Generating long-form content with Claude...' },
+  { label:'Humanization\nLayer', msg:'Reducing AI fingerprint below 12%...' },
+  { label:'SEO\nValidation', msg:'Running SEO score, density & snippet checks...' },
+];
+
+let generatedBlog = null;
+let publishedCount = 0;
+let blogHistory = [];
+let tickerInterval = null;
+
+function startGeneration() {
+  const kw = getKeyword();
+  if (!kw) { showToast('⚠️ Please enter a primary keyword', 'error'); return; }
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  document.getElementById('gen-btn-icon').innerHTML = '<span class="spinner"></span>';
+  document.getElementById('gen-btn-text').textContent = 'Initializing Pipeline...';
+
+  // Show pipeline
+  document.getElementById('sec-pipeline').classList.add('visible');
+  document.getElementById('sec-kw').classList.remove('visible');
+  document.getElementById('sec-blog').classList.remove('visible');
+  document.getElementById('sec-publish').classList.remove('visible');
+
+  // Reset pipe UI
+  for(let i=0;i<6;i++){
+    const c = document.getElementById('pipe-'+i);
+    c.className='pipe-circle';
+    document.getElementById('pipe-lbl-'+i).className='pipe-label';
+    if(i<5) document.getElementById('pipe-conn-'+i).className='pipe-connector';
+  }
+
+  runPipeline(0, kw);
+}
+
+function runPipeline(step, kw) {
+  if(step >= 6){
+    finishGeneration(kw);
+    return;
+  }
+  // Mark current as active
+  document.getElementById('pipe-'+step).classList.add('active');
+  document.getElementById('pipe-lbl-'+step).classList.add('active');
+  document.getElementById('pipe-status').textContent = PIPE_STAGES[step].msg;
+
+  // Start live ticker
+  if(step === 3){
+    startLiveTicker();
+  }
+
+  setTimeout(()=>{
+    document.getElementById('pipe-'+step).classList.remove('active');
+    document.getElementById('pipe-'+step).classList.add('done');
+    document.getElementById('pipe-lbl-'+step).className='pipe-label done';
+    if(step < 5) document.getElementById('pipe-conn-'+step).classList.add('done');
+    runPipeline(step+1, kw);
+  }, 800 + Math.random()*400);
+}
+
+function startLiveTicker(){
+  const ticker = document.getElementById('score-ticker');
+  ticker.classList.remove('hidden');
+  let v = 40;
+  clearInterval(tickerInterval);
+  tickerInterval = setInterval(()=>{
+    v = Math.min(v + Math.floor(Math.random()*8)+3, 91);
+    document.getElementById('ticker-val').textContent = v;
+    if(v >= 91) clearInterval(tickerInterval);
+  }, 200);
+}
+
+function finishGeneration(kw){
+  const niche = getNiche();
+  const blog = buildBlog(kw, niche, selectedGeo);
+  generatedBlog = blog;
+  blogHistory.push(blog);
+
+  document.getElementById('gen-btn').disabled = false;
+  document.getElementById('gen-btn-icon').textContent = '⚡';
+  document.getElementById('gen-btn-text').textContent = 'Regenerate with Promptly AI';
+  document.getElementById('pipe-status').textContent = '✅ Pipeline complete in 1m 47s';
+
+  renderKeywordPanel(kw, niche);
+  renderBlog(blog);
+  renderSEO(blog);
+  renderPublish(kw);
+  renderAnalyticsPanel(kw, niche);
+
+  document.getElementById('sec-kw').classList.add('visible');
+  document.getElementById('sec-blog').classList.add('visible');
+  document.getElementById('sec-publish').classList.add('visible');
+
+  updateSidebarStats(blog);
+  showToast('✅ Blog generated! SEO Score: '+blog.seoScore+'/100', 'success');
+  updateAnalytics();
+}
+
+/* ════════════════════════════════════════════
+   RENDER: KEYWORD PANEL
+════════════════════════════════════════════ */
+function renderKeywordPanel(kw, niche){
+  const data = buildKeywordData(kw, niche);
+
+  // Clusters
+  const clusterEl = document.getElementById('kw-clusters');
+  clusterEl.innerHTML = data.clusters.map(c=>`
+    <span class="kw-cluster ${c.type}">
+      ${c.type==='info'?'🔵':c.type==='trans'?'🟢':c.type==='nav'?'🟣':'🟡'}
+      ${c.label}
+    </span>
+  `).join('');
+
+  // Intent list
+  const intentEl = document.getElementById('intent-list');
+  intentEl.innerHTML = data.intents.map(i=>{
+    const col = INTENT_COLORS[i.intent];
+    return `
+    <div class="intent-row">
+      <span style="font-size:11px;color:var(--text)">${i.kw}</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:10px;color:var(--muted);font-family:var(--font-mono)">${i.vol}/mo</span>
+        <span class="intent-pill" style="background:${col.bg};color:${col.c}">${i.intent}</span>
+      </span>
+    </div>`;
+  }).join('');
+
+  // Gap list
+  const gapEl = document.getElementById('gap-list');
+  gapEl.innerHTML = data.gaps.map(g=>`
+    <div class="gap-item">
+      <div class="gap-dot ${g.color==='yellow'?'yellow':''}"></div>
+      <div class="gap-text">
+        <strong class="${g.color==='yellow'?'yellow':''}">${g.label} GAP</strong>
+        ${g.text}
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ════════════════════════════════════════════
+   RENDER: BLOG
+════════════════════════════════════════════ */
+function renderBlog(blog){
+  document.getElementById('blog-preview').innerHTML = blog.html;
+  document.getElementById('blog-raw').textContent = blog.html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+}
+
+/* ════════════════════════════════════════════
+   RENDER: SEO DASHBOARD
+════════════════════════════════════════════ */
+function renderSEO(blog){
+  // Ring
+  const score = blog.seoScore;
+  const circle = document.getElementById('ring-circle');
+  const circumference = 314;
+  setTimeout(()=>{
+    circle.style.strokeDashoffset = circumference - (score/100)*circumference;
+    animateNum(document.getElementById('seo-num'), 0, score, 1200);
+    document.getElementById('seo-grade').textContent = score >= 90 ? '🏆 Excellent' : score >= 80 ? '✅ Good' : '⚠️ Needs Work';
+  }, 100);
+
+  // Metrics
+  const metrics = [
+    { label:'Keyword Density', val:`${blog.kwDensity}%`, raw:parseFloat(blog.kwDensity)/2*100, cls:'blue', range:'Target: 1.3–1.6%' },
+    { label:'Readability Grade', val:`Grade ${blog.readability}`, raw:(blog.readability/12)*100, cls:'green', range:'Target: Grade 8–9' },
+    { label:'AI Detection', val:`${blog.aiDetection}%`, raw:blog.aiDetection, cls:'orange', range:'Target: <12%' },
+    { label:'SEO Score', val:`${score}/100`, raw:score, cls:'green', range:'Excellent >85' },
+    { label:'Human-likeness', val:`${100-blog.aiDetection}%`, raw:100-blog.aiDetection, cls:'purple', range:'Higher is better' },
+  ];
+
+  document.getElementById('seo-metrics').innerHTML = metrics.map(m=>`
+    <div class="metric-bar">
+      <div class="metric-bar-header">
+        <span class="metric-bar-label">${m.label}</span>
+        <span class="metric-bar-val" style="color:${m.cls==='green'?'var(--accent3)':m.cls==='blue'?'var(--accent2)':m.cls==='purple'?'var(--accent4)':'var(--gold)'}">${m.val}</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill ${m.cls}" style="width:0%" data-target="${m.raw}%"></div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-top:3px">${m.range}</div>
+    </div>
+  `).join('');
+
+  setTimeout(()=>{
+    document.querySelectorAll('.bar-fill[data-target]').forEach(el=>{
+      el.style.width = el.dataset.target;
+    });
+  }, 200);
+}
+
+/* ════════════════════════════════════════════
+   RENDER: PUBLISH
+════════════════════════════════════════════ */
+const PLATFORMS = [
+  { id:'medium', icon:'Ⓜ️', name:'Medium', url:'medium.com/blogy-ai' },
+  { id:'linkedin', icon:'💼', name:'LinkedIn', url:'linkedin.com/company/blogy' },
+  { id:'wordpress', icon:'📝', name:'WordPress', url:'blogy.in/blog' },
+  { id:'hashnode', icon:'🔷', name:'Hashnode', url:'blogy.hashnode.dev' },
+  { id:'substack', icon:'📧', name:'Substack', url:'blogy.substack.com' },
+];
+
+let publishedPlatforms = new Set();
+
+function renderPublish(kw){
+  publishedPlatforms.clear();
+  const el = document.getElementById('platform-list');
+  el.innerHTML = PLATFORMS.map(p=>`
+    <div class="platform-row" id="plat-${p.id}">
+      <div class="platform-info">
+        <span class="platform-icon">${p.icon}</span>
+        <div>
+          <div class="platform-name">${p.name}</div>
+          <div class="platform-url">${p.url}</div>
+        </div>
+      </div>
+      <button class="pub-btn" id="pub-btn-${p.id}" onclick="publishTo('${p.id}','${kw}')">Publish</button>
+    </div>
+  `).join('');
+}
+
+function publishTo(platformId, kw, silent){
+  if(publishedPlatforms.has(platformId)) return;
+  publishedPlatforms.add(platformId);
+  const btn = document.getElementById('pub-btn-'+platformId);
+  if(btn){ btn.textContent='Publishing...'; btn.disabled=true; }
+  setTimeout(()=>{
+    if(btn){ btn.textContent='✓ Published'; btn.className='pub-btn published'; btn.disabled=true; }
+    publishedCount++;
+    document.getElementById('sb-platforms').textContent = publishedPlatforms.size;
+    if(!silent){
+      const p = PLATFORMS.find(x=>x.id===platformId);
+      showToast(`🚀 Published to ${p.name}!`, 'success');
+    }
+    addToPublishedPage(kw, platformId);
+  }, 600 + Math.random()*600);
+}
+
+function autoPublishAll(){
+  const kw = getKeyword();
+  const btn = document.getElementById('autopub-btn');
+  btn.innerHTML = '<span class="spinner" style="border-color:rgba(255,255,255,.3);border-top-color:#fff"></span><span>Publishing...</span>';
+  btn.disabled = true;
+  PLATFORMS.forEach((p,i)=>{
+    setTimeout(()=>publishTo(p.id, kw, true), i*500);
+  });
+  setTimeout(()=>{
+    btn.innerHTML = '<span>✅</span><span>Published to All 5 Platforms!</span>';
+    showToast('🎉 Auto-published to all 5 platforms!','success');
+  }, PLATFORMS.length*500+800);
+}
+
+function addToPublishedPage(kw, platformId){
+  const el = document.getElementById('published-list');
+  const placeholder = el.querySelector('.placeholder-section');
+  if(placeholder) el.innerHTML = '';
+  const p = PLATFORMS.find(x=>x.id===platformId);
+  const item = document.createElement('div');
+  item.className = 'card mb-16';
+  item.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-family:var(--font-head);font-size:14px;font-weight:700">${kw.charAt(0).toUpperCase()+kw.slice(1)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">${p.icon} ${p.name} · Just now · SEO: ${generatedBlog?.seoScore || 88}/100</div>
+      </div>
+      <span class="snippet-badge">✓ Live</span>
+    </div>
+  `;
+  el.prepend(item);
+}
+
+/* ════════════════════════════════════════════
+   RENDER: ANALYTICS PANEL
+════════════════════════════════════════════ */
+const GEO_REGIONS = [
+  { r:'Mumbai', pct:34 }, { r:'Bangalore', pct:28 },
+  { r:'Delhi NCR', pct:22 }, { r:'Chennai', pct:10 }, { r:'Others', pct:6 },
+];
+function renderAnalyticsPanel(kw, niche){
+  // GEO bars
+  document.getElementById('geo-bars').innerHTML = GEO_REGIONS.map(g=>`
+    <div class="geo-bar-item">
+      <span class="geo-bar-region">${g.r}</span>
+      <div class="geo-bar-track"><div class="geo-bar-fill" style="width:${g.pct}%"></div></div>
+      <span class="geo-bar-pct">${g.pct}%</span>
+    </div>
+  `).join('');
+
+  // Link suggestions
+  const words = kw.split(' ');
+  const links = [
+    `How to use ${words[0]} for SEO growth`,
+    `Top 10 ${niche} tools compared`,
+    `${niche} content strategy 2025`,
+    `AI writing vs manual: ROI study`,
+    `Promptly platform walkthrough`,
+  ];
+  document.getElementById('link-suggestions').innerHTML = links.map((l,i)=>`
+    <div class="link-item" onclick="showToast('🔗 Link inserted into blog!','success')">
+      ${l}
+      <div class="link-score">Relevance: ${95-i*7}%</div>
+    </div>
+  `).join('');
+
+  updateGeoVariants();
+}
+
+function updateGeoVariants(){
+  const kw = getKeyword();
+  const words = kw.split(' ');
+  const variants = [
+    `${words[0]} ${selectedGeo.replace(/[^\w\s]/gi,'').trim().toLowerCase()}`,
+    `best ${words[0]} tool`,
+    `${kw} 2025`,
+    `${words[0]} for startups`,
+    `cheap ${words[0]}`,
+    `${words[0]} tutorial`,
+  ];
+  document.getElementById('geo-variants').innerHTML = variants.map(v=>`
+    <span class="geo-tag" style="cursor:default">${v}</span>
+  `).join('');
+}
+
+/* ════════════════════════════════════════════
+   RADAR CHART (Canvas)
+════════════════════════════════════════════ */
+function initRadar(){
+  const canvas = document.getElementById('radar-canvas');
+  const ctx = canvas.getContext('2d');
+  drawRadar(ctx, canvas.width, canvas.height);
+}
+
+function drawRadar(ctx, w, h){
+  const cx = w/2, cy = h/2, r = Math.min(w,h)*0.38;
+  const labels = ['Keyword\nDepth','Content\nLength','Schema\nMarkup','Backlink\nCoverage','Media\nRichness','Snippet\nEligibility'];
+  const ours   = [0.88, 0.92, 0.75, 0.60, 0.80, 0.95];
+  const comp   = [0.72, 0.80, 0.65, 0.85, 0.70, 0.78];
+  const n = labels.length;
+  ctx.clearRect(0,0,w,h);
+
+  // Grid circles
+  for(let lvl=1;lvl<=4;lvl++){
+    ctx.beginPath();
+    for(let i=0;i<n;i++){
+      const a = (i/n)*Math.PI*2 - Math.PI/2;
+      const rr = r*(lvl/4);
+      const x = cx + rr*Math.cos(a), y = cy + rr*Math.sin(a);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(48,54,61,0.8)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Axes
+  for(let i=0;i<n;i++){
+    const a = (i/n)*Math.PI*2 - Math.PI/2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + r*Math.cos(a), cy + r*Math.sin(a));
+    ctx.strokeStyle = 'rgba(48,54,61,0.8)';
+    ctx.stroke();
+  }
+
+  // Competitor polygon
+  ctx.beginPath();
+  for(let i=0;i<n;i++){
+    const a = (i/n)*Math.PI*2 - Math.PI/2;
+    const x = cx + r*comp[i]*Math.cos(a), y = cy + r*comp[i]*Math.sin(a);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(248,81,73,0.10)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(248,81,73,0.5)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Ours polygon
+  ctx.beginPath();
+  for(let i=0;i<n;i++){
+    const a = (i/n)*Math.PI*2 - Math.PI/2;
+    const x = cx + r*ours[i]*Math.cos(a), y = cy + r*ours[i]*Math.sin(a);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(121,192,255,0.15)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(121,192,255,0.7)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = 'rgba(125,133,144,0.9)';
+  ctx.font = '9px DM Sans, sans-serif';
+  ctx.textAlign = 'center';
+  for(let i=0;i<n;i++){
+    const a = (i/n)*Math.PI*2 - Math.PI/2;
+    const lr = r + 18;
+    const lx = cx + lr*Math.cos(a), ly = cy + lr*Math.sin(a);
+    const parts = labels[i].split('\n');
+    parts.forEach((p,pi)=>ctx.fillText(p, lx, ly + pi*10 - (parts.length-1)*5));
+  }
+
+  // Legend
+  ctx.font = '9px DM Sans, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(121,192,255,0.8)';
+  ctx.fillRect(8,h-26,10,3);
+  ctx.fillStyle = 'rgba(125,133,144,0.9)';
+  ctx.fillText('Promptly (CodeVerse)', 22, h-23);
+  ctx.fillStyle = 'rgba(248,81,73,0.7)';
+  ctx.fillRect(8,h-16,10,3);
+  ctx.fillStyle = 'rgba(125,133,144,0.9)';
+  ctx.fillText('Competitor avg', 22, h-13);
+}
+
+/* ════════════════════════════════════════════
+   ANALYTICS PAGE
+════════════════════════════════════════════ */
+function updateAnalytics(){
+  document.getElementById('an-blogs').textContent = blogHistory.length;
+  document.getElementById('an-top-score').textContent = blogHistory.length ? Math.max(...blogHistory.map(b=>b.seoScore)) : '—';
+  document.getElementById('sb-blogs').textContent = blogHistory.length;
+  if(blogHistory.length) document.getElementById('sb-score').textContent = (blogHistory.reduce((a,b)=>a+b.seoScore,0)/blogHistory.length).toFixed(0);
+
+  // Platform dist
+  const dist = document.getElementById('platform-dist');
+  if(dist) dist.innerHTML = PLATFORMS.map((p,i)=>`
+    <div class="metric-bar">
+      <div class="metric-bar-header">
+        <span class="metric-bar-label">${p.icon} ${p.name}</span>
+        <span class="metric-bar-val text-mono">${publishedPlatforms.has(p.id)?'Published':'Pending'}</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill ${publishedPlatforms.has(p.id)?'green':'blue'}" style="width:${publishedPlatforms.has(p.id)?100:0}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateSidebarStats(blog){
+  document.getElementById('sb-blogs').textContent = blogHistory.length;
+  document.getElementById('sb-score').textContent = blog.seoScore;
+}
+
+/* ════════════════════════════════════════════
+   TABS
+════════════════════════════════════════════ */
+function switchTab(id, btn){
+  document.querySelectorAll('.tab-pane').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ════════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════════ */
+function animateNum(el, from, to, dur){
+  const start = performance.now();
+  function step(now){
+    const p = Math.min((now-start)/dur,1);
+    el.textContent = Math.floor(from + (to-from)*p);
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function showToast(msg, type='info'){
+  const c = document.getElementById('toasts');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(),300); }, 3500);
+}
+
+function resetAll(){
+  document.getElementById('inp-keyword').value='';
+  document.getElementById('inp-niche').value='';
+  document.getElementById('inp-competitors').value='';
+  ['sec-pipeline','sec-kw','sec-blog','sec-publish'].forEach(id=>{
+    document.getElementById(id).classList.remove('visible');
+  });
+  document.getElementById('gen-btn').disabled=false;
+  document.getElementById('gen-btn-icon').textContent='⚡';
+  document.getElementById('gen-btn-text').textContent='Generate Blog with Promptly AI';
+  document.getElementById('score-ticker').classList.add('hidden');
+  clearInterval(tickerInterval);
+  document.getElementById('ticker-val').textContent='0';
+  showToast('🔄 Promptly workspace cleared','info');
+}
+
+// Init
+updateAnalytics();
+</script>
+</body>
+</html>
